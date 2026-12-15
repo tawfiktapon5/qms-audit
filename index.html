@@ -59,14 +59,14 @@ nav button.on{color:var(--ac);font-weight:700;background:none}
 <script>
 const W={Min:1,Maj:2,Crt:3,PA:5},O={Min:[0,0.5,1],Maj:[0,1,2],Crt:[0,1.5,3]};
 const today=()=>new Date().toISOString().slice(0,10);
-let D={cps:[],audits:{},cur:'',lists:{line:[],resp:[],acc:[]}},V='audit',A='',S='',cf=0;
-try{const x=JSON.parse(localStorage.getItem('qms2')||localStorage.getItem('qms1')||'null');if(x){D.cps=x.cps||[];D.lists=x.lists||D.lists;D.audits=x.audits||{};D.cur=x.cur||'';if(x.res&&!Object.keys(D.audits).length){D.cur='Audit '+today();D.audits[D.cur]=x.res}}}catch(e){}
+let D={cps:[],audits:{},cur:'',lists:{line:[],resp:[],acc:[]},pin:'',lk:false},V='audit',A='',S='',cf=0,UN=0;
+try{const x=JSON.parse(localStorage.getItem('qms2')||localStorage.getItem('qms1')||'null');if(x){D.cps=x.cps||[];D.lists=x.lists||D.lists;D.pin=x.pin||'';D.lk=!!x.lk;D.audits=x.audits||{};D.cur=x.cur||'';if(x.res&&!Object.keys(D.audits).length){D.cur='Audit '+today();D.audits[D.cur]=x.res}}}catch(e){}
 if(!D.cur)D.cur='Audit '+today();
 if(!D.audits[D.cur])D.audits[D.cur]={};
 let R=D.audits[D.cur];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const save=m=>{try{localStorage.setItem('qms2',JSON.stringify({cps:D.cps,lists:D.lists,audits:D.audits,cur:D.cur}));if(m)toast('Saved ✓')}catch(e){toast('Storage full. Remove some photos.')}};
+const save=m=>{try{localStorage.setItem('qms2',JSON.stringify({cps:D.cps,lists:D.lists,audits:D.audits,cur:D.cur,pin:D.pin,lk:D.lk}));if(m)toast('Saved ✓')}catch(e){toast('Storage full. Remove some photos.')}};
 function toast(s){const t=$('t');t.textContent=s;t.style.display='block';setTimeout(()=>t.style.display='none',2600)}
 const mx=c=>W[c.type],num=r=>r&&typeof r.s==='number';
 const isF=c=>{const r=R[c.sl];return num(r)&&r.s<mx(c)};
@@ -184,15 +184,16 @@ function cp(crit){
 const ln=v=>v.split('\n').map(x=>x.trim()).filter(Boolean);
 function vData(){
   const au=Object.keys(D.audits),L=D.lists;
+  const lc=(D.lk&&!UN)?`<div class="card"><b>Dropdown lists</b><div class="sub" style="margin:6px 0">Locked ✓ · Line/Section ${L.line.length}, Responsible ${L.resp.length}, Accountability ${L.acc.length}. To change them, update the Google Sheet, then unlock and paste.</div><input id="pn" type="password" inputmode="numeric" placeholder="PIN"><button style="margin-top:8px" onclick="ul()">Unlock to edit</button></div>`:`<div class="card"><b>Dropdown lists</b><div class="sub" style="margin:6px 0">One item per line. After saving, the lists are hidden and locked with a PIN.</div>
+<div class="sub">Line / Section No</div><textarea id="l1">${esc(L.line.join('\n'))}</textarea>
+<div class="sub" style="margin-top:6px">Responsible (name, designation)</div><textarea id="l2">${esc(L.resp.join('\n'))}</textarea>
+<div class="sub" style="margin-top:6px">Accountability</div><textarea id="l3">${esc(L.acc.join('\n'))}</textarea>
+<input id="pn" type="password" inputmode="numeric" placeholder="${D.pin?'New PIN (leave empty to keep current)':'Set a PIN (4 or more characters)'}" style="margin-top:8px"><button class="pri" style="margin-top:8px" onclick="sl()">Save and lock</button></div>`;
   return `<div class="card"><b>Saved audits</b><div class="sub" style="margin:6px 0">Everything is saved automatically. Pick an audit to open and edit it later.</div>
 <select onchange="op(this.value)">${au.map(a=>opt(a,D.cur)).join('')}</select>
 <input id="nm" placeholder="Audit name (e.g. December 2026)" style="margin-top:8px">
 <div class="row" style="margin-top:8px"><button class="pri" onclick="na()">New blank audit</button><button onclick="sa()">Save a copy</button><button class="bad ${cf?'on':''}" onclick="dl()">${cf?'Tap again to delete':'Delete this audit'}</button></div></div>
-<div class="card"><b>Dropdown lists</b><div class="sub" style="margin:6px 0">One item per line. They appear as dropdowns under each finding.</div>
-<div class="sub">Line / Section No</div><textarea id="l1">${esc(L.line.join('\n'))}</textarea>
-<div class="sub" style="margin-top:6px">Responsible (name, designation)</div><textarea id="l2">${esc(L.resp.join('\n'))}</textarea>
-<div class="sub" style="margin-top:6px">Accountability</div><textarea id="l3">${esc(L.acc.join('\n'))}</textarea>
-<button class="pri" style="margin-top:8px" onclick="sl()">Save lists</button></div>
+${lc}
 <div class="card"><b>Import checkpoints</b><div class="sub" style="margin:6px 0">Copy the whole Data tab from the Google Sheet and paste here, or choose a CSV file. Columns needed: SL, Type, Checkpoint, Area, Section. Saved audits are kept. ${D.cps.length} checkpoints stored.</div>
 <textarea id="ta" placeholder="Paste Data tab here"></textarea>
 <div class="row" style="margin-top:8px"><button class="pri" onclick="imp($('ta').value)">Import pasted data</button><label class="btn">Choose CSV file<input type="file" accept=".csv,.tsv,text/csv,text/plain" hidden onchange="fl(this)"></label></div></div>`
@@ -203,7 +204,9 @@ function nm(){let n=$('nm').value.trim()||'Audit '+today(),b=n,i=2;while(D.audit
 function na(){const n=nm();D.audits[n]={};D.cur=n;R=D.audits[n];save(1);V='audit';draw()}
 function sa(){const n=nm();D.audits[n]=JSON.parse(JSON.stringify(R));D.cur=n;R=D.audits[n];save(1);draw()}
 function dl(){if(!cf){cf=1;draw(1);setTimeout(()=>{cf=0;draw(1)},4000);return}cf=0;delete D.audits[D.cur];const k=Object.keys(D.audits);D.cur=k[0]||'Audit '+today();if(!D.audits[D.cur])D.audits[D.cur]={};R=D.audits[D.cur];save();toast('Deleted');draw()}
-function sl(){D.lists={line:ln($('l1').value),resp:ln($('l2').value),acc:ln($('l3').value)};save(1)}
+const hx=async v=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('qms:'+v)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+async function sl(){const p=$('pn').value;if(!D.pin&&p.length<4)return toast('Set a PIN of at least 4 characters');try{if(p)D.pin=await hx(p)}catch(e){return toast('PIN needs a secure (https) page')}D.lists={line:ln($('l1').value),resp:ln($('l2').value),acc:ln($('l3').value)};D.lk=true;UN=0;save();toast('Lists saved and locked ✓');draw()}
+async function ul(){try{if(await hx($('pn').value)===D.pin){UN=1;draw()}else toast('Wrong PIN')}catch(e){toast('Could not check PIN')}}
 
 const TABS=[['audit','Audit',vAudit],['report','Report',vReport],['capa','CAPA',()=>vList(0)],['crit','Critical',()=>vList(1)],['data','Data',vData]];
 function draw(keep){
