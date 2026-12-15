@@ -15,7 +15,7 @@
 :root[data-theme="dark"]{--bg:#101615;--card:#18211f;--tx:#e8efed;--mut:#9aa9a4;--ac:#7fa7ff;--act:#0b1530;--bd:#2c3935;--bad:#ef7a6d;--ok:#5fcf8d;--warn:#e5b05a;color-scheme:dark}
 *{box-sizing:border-box}
 html,body{margin:0}
-body{background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:76px}
+body{background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:24px}
 header{padding:14px 14px 4px}
 h1{font-size:19px;margin:0}
 h2{font-size:15px;margin:16px 0 6px}
@@ -49,17 +49,25 @@ nav button{flex:1;border:0;border-radius:0;padding:12px 2px;font-size:13px;backg
 nav button.on{color:var(--ac);font-weight:700;background:none}
 #t{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:8px 14px;border-radius:99px;font-size:13px;display:none;z-index:9;max-width:90%}
 .empty{text-align:center;color:var(--mut);padding:30px 10px}
+.sg{border-color:#1e8449}.so{border-color:#e67e22}.sr{border-color:#c0392b}.sy{border-color:#d4ac0d}
+.sg.on{background:#1e8449;border-color:#1e8449;color:#fff}.so.on{background:#e67e22;border-color:#e67e22;color:#fff}.sr.on{background:#c0392b;border-color:#c0392b;color:#fff}.sy.on{background:#f1c40f;border-color:#d4ac0d;color:#222}
+.card.crit0{background:rgba(192,57,43,.2);border:2px solid #c0392b}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--ac);color:var(--act)}
+header h1{font-size:18px}header div div{font-size:12px;opacity:.92}header img{border-radius:10px;background:#fff}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.tile{display:flex;flex-direction:column;gap:4px;align-items:flex-start;text-align:left;padding:16px 14px;border-radius:14px;min-height:96px}
+.tile b{font-size:16px}.ti{font-size:26px}
 </style>
 </head>
 <body>
-<header style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px"><h1>Monthly QMS Audit</h1></header>
+<header><img src="icon-192.png" alt="" width="46" height="46"><div><h1>Monthly QMS Audit</h1><div>Southern Garments Ltd.</div><div>App created by Tawfikul Islam, Asst. Manager - QMS</div></div></header>
 <main id="m"></main>
 <div id="t"></div>
-<nav id="n"></nav>
+
 <script>
 const W={Min:1,Maj:2,Crt:3,PA:5},O={Min:[0,0.5,1],Maj:[0,1,2],Crt:[0,1.5,3]};
 const today=()=>new Date().toISOString().slice(0,10);
-let D={cps:[],audits:{},cur:'',lists:{line:[],resp:[],acc:[]},pin:'',lk:false,me:{n:'',d:''}},V='audit',A='',S='',cf=0,UN=0,UI=0;
+let D={cps:[],audits:{},cur:'',lists:{line:[],resp:[],acc:[]},pin:'',lk:false,me:{n:'',d:''}},V='home',AI=-1,SI=-1,cf=0,UN=0,UI=0;
 try{const x=JSON.parse(localStorage.getItem('qms2')||localStorage.getItem('qms1')||'null');if(x){D.cps=x.cps||[];D.lists=x.lists||D.lists;D.pin=x.pin||'';D.me=x.me||D.me;D.lk=!!x.lk;D.audits=x.audits||{};D.cur=x.cur||'';if(x.res&&!Object.keys(D.audits).length){D.cur='Audit '+today();D.audits[D.cur]=x.res}}}catch(e){}
 if(!D.cur)D.cur='Audit '+today();
 if(!D.audits[D.cur])D.audits[D.cur]={};
@@ -89,7 +97,7 @@ function imp(t){
   const ty=v=>/crt|crit/i.test(v)?'Crt':/maj/i.test(v)?'Maj':/^\s*pa\b|product|dhu/i.test(v)?'PA':'Min';
   const cps=r.slice(h+1).filter(x=>x[ix[2]]&&x[ix[2]].trim()&&x[ix[3]]&&x[ix[3]].trim()).map(x=>({sl:x[ix[0]].trim(),type:ty(x[ix[1]]),cp:x[ix[2]].trim(),area:x[ix[3]].trim(),sec:(x[ix[4]]||'').trim()}));
   if(!cps.length)return toast('No checkpoints found');
-  D.cps=cps;A=S='';UI=0;save();toast(cps.length+' checkpoints imported ('+cps.filter(c=>c.type=='PA').length+' PA)');V='audit';draw()
+  D.cps=cps;AI=SI=-1;UI=0;save();toast(cps.length+' checkpoints imported ('+cps.filter(c=>c.type=='PA').length+' PA)');draw()
 }
 
 function dd(k,p,ph,L){
@@ -104,13 +112,13 @@ const cam=(k,i)=>`<div class="row" style="margin-top:8px"><label class="btn">�
 
 function card(c){
   const r=R[c.sl]||{},k=c.sl;
-  let x=`<div class="card"><span class="tag ${c.type}">${c.type}</span><b>${esc(k)}</b> <span class="sub">max ${mx(c)}${num(r)?' · score '+r.s:''}</span><div style="margin-top:6px">${esc(c.cp)}</div>`;
+  let x=`<div class="card${c.type=='Crt'&&r.s===0?' crit0':''}"><span class="tag ${c.type}">${c.type}</span><b>${esc(k)}</b> <span class="sub">max ${mx(c)}${num(r)?' · score '+r.s:''}</span><div style="margin-top:6px">${esc(c.cp)}</div>`;
   if(c.type=='PA'){
-    x+=`<div class="sc"><button class="${r.pa?'on':''}" onclick="pa('${k}')">${r.pa?'Checked (15 pcs)':'Mark checked'}</button><button class="${r.s==='NA'?'on':''}" onclick="sc('${k}','NA')">N/A</button></div>`;
+    x+=`<div class="sc"><button class="sg${r.pa?' on':''}" onclick="pa('${k}')">${r.pa?'Checked (15 pcs)':'Mark checked'}</button><button class="sy${r.s==='NA'?' on':''}" onclick="sc('${k}','NA')">N/A</button></div>`;
     if(r.pa)x+=`<div class="sub" style="margin-top:6px">Defects: ${(r.d||[]).length} (0 = 5 marks, 1 = 4, 2 = 3, 3 = 2, 4 = 1, 5+ = 0)</div>`+(r.d||[]).map((e,i)=>`<div class="fld"><input placeholder="Defect name" value="${esc(e.n)}" oninput="dn('${k}',${i},this.value)">${th(e.p,k,i)}${cam(k,i)}<button class="bad" onclick="dr('${k}',${i})">Remove defect</button></div>`).join('')+`<button style="margin-top:8px" onclick="da('${k}')">＋ Add defect</button>`;
     return x+'</div>'
   }
-  x+=`<div class="sc">`+O[c.type].map(v=>`<button class="${v===0?'bad ':''}${r.s===v?'on':''}" onclick="sc('${k}',${v})">${v}</button>`).join('')+`<button class="${r.s==='NA'?'on':''}" onclick="sc('${k}','NA')">N/A</button></div>`;
+  x+=`<div class="sc">`+O[c.type].map(v=>`<button class="${sk(c,v)}${r.s===v?' on':''}" onclick="sc('${k}',${v})">${v}</button>`).join('')+`<button class="sy${r.s==='NA'?' on':''}" onclick="sc('${k}','NA')">N/A</button></div>`;
   if(isF(c))x+=`<div class="fld"><textarea placeholder="Finding" oninput="fd('${k}','f',this.value)">${esc(r.f)}</textarea>${dd(k,'ln','Line / Section No',D.lists.line)}${dd(k,'r','Responsible',D.lists.resp)}${dd(k,'a','Accountability',D.lists.acc)}</div>${th(r.p,k,-1)}${cam(k,-1)}`;
   return x+'</div>'
 }
@@ -124,19 +132,27 @@ function dn(k,i,v){R[k].d[i].n=v;save()}
 function rp(k,i,j){(i<0?R[k]:R[k].d[i]).p.splice(j,1);save();draw(1)}
 function ph(k,inp,i){const f=inp.files[0];if(!f)return;const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,720/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);const r=R[k]=R[k]||{},t=i<0?r:r.d[i];(t.p=t.p||[]).push(c.toDataURL('image/jpeg',0.55));save();draw(1)};im.src=fr.result};fr.readAsDataURL(f)}
 
-const empty=()=>`<div class="card empty">No checkpoints yet.<br><br><button class="pri" onclick="V='data';draw()">Import checkpoints</button></div>`;
+const empty=()=>`<div class="card empty">No checkpoints yet.<br><br><button class="pri" onclick="go('data')">Import checkpoints</button></div>`;
 
+const AO=['Common Area','1st Floor','2nd Floor','3rd Floor','4th Floor','Factory Level'];
+function lb(a){const t=String(a).toLowerCase();if(/common/.test(t))return AO[0];if(/floor|flr/.test(t)){const m=t.match(/(\d)/)||(/first|1st/.test(t)?[0,1]:/second|2nd/.test(t)?[0,2]:/third|3rd/.test(t)?[0,3]:/fourth|4th/.test(t)?[0,4]:null);if(m&&m[1]>=1&&m[1]<=4)return AO[m[1]]}if(/factory|maint|qm/.test(t))return AO[5];return a}
+const labs=()=>{const q=new Set(D.cps.map(c=>lb(c.area)));return AO.filter(x=>q.has(x)).concat([...q].filter(x=>!AO.includes(x)))};
+const secs=l=>[...new Set(D.cps.filter(c=>lb(c.area)==l).map(c=>c.sec))];
+const pg=f=>{const l=D.cps.filter(f);return [l.filter(c=>R[c.sl]&&R[c.sl].s!==undefined).length,l.length]};
+const sk=(c,v)=>v==='NA'?'sy':v>=mx(c)?'sg':v<=0?'sr':'so';
+const tl=a=>'<div class="grid">'+a.map(i=>`<button class="tile" onclick="${i.f}"><span class="ti">${i.i||''}</span><b>${esc(i.t)}</b><span class="sub">${esc(i.s||'')}</span></button>`).join('')+'</div>';
 function vAudit(){
-  const ar=[...new Set(D.cps.map(c=>c.area))];
-  if(!ar.length)return empty();
-  if(!ar.includes(A))A=ar[0];
-  const se=[...new Set(D.cps.filter(c=>c.area==A).map(c=>c.sec))];
-  if(!se.includes(S))S=se[0];
-  const l=D.cps.filter(c=>c.area==A&&c.sec==S);
-  const a=D.cps.filter(c=>R[c.sl]&&R[c.sl].s!==undefined).length;
-  return `<div class="card"><div class="row" style="align-items:center"><div><b>${esc(D.cur)}</b><div class="sub">Southern Garments Ltd.</div><div class="sub">App created by Tawfikul Islam, Asst. Manager - QMS</div></div><button class="pri" onclick="save(1)">Save</button></div><div class="row" style="margin-top:8px"><input placeholder="Auditor name" value="${esc(D.me.n)}" oninput="me('n',this.value)"><input placeholder="Designation" value="${esc(D.me.d)}" oninput="me('d',this.value)"></div><div class="sub" style="margin-top:6px">${a} of ${D.cps.length} answered · saved automatically</div></div><div class="row" style="margin-top:8px"><select onchange="A=this.value;S='';draw()">${ar.map(x=>opt(x,A)).join('')}</select><select onchange="S=this.value;draw()">${se.map(x=>opt(x,S)).join('')}</select></div>`+l.map(card).join('')
+  if(!D.cps.length)return empty();
+  const L=labs(),l=L[AI];
+  if(!l)return tl(L.map((x,i)=>{const p=pg(c=>lb(c.area)==x);return{i:['🏭','1️⃣','2️⃣','3️⃣','4️⃣','🏢'][AO.indexOf(x)]||'📁',t:x,s:p[0]+' / '+p[1]+' answered',f:`go('audit',${i})`}}));
+  const E=secs(l),e=E[SI];
+  if(e===undefined)return tl(E.map((x,j)=>{const p=pg(c=>lb(c.area)==l&&c.sec==x);return{i:'📂',t:x||'(no section)',s:p[0]+' / '+p[1]+' answered',f:`go('audit',${AI},${j})`}}));
+  return D.cps.filter(c=>lb(c.area)==l&&c.sec==e).map(card).join('')
 }
-
+function vHome(){
+  const t=stats(),fs=D.cps.filter(isF),a=pg(()=>1),cr=fs.filter(c=>c.type=='Crt'&&R[c.sl].s===0).length;
+  return tl([{i:'📝',t:'Audit',s:a[0]+' / '+a[1]+' answered',f:"go('audit')"},{i:'📊',t:'Report',s:pc(t.p)+' score',f:"go('report')"},{i:'⚠️',t:'CAPA',s:fs.length+' findings',f:"go('capa')"},{i:'🚨',t:'Critical',s:cr+' critical',f:"go('crit')"},{i:'⚙️',t:'Data',s:D.cur,f:"go('data')"}])
+}
 function vReport(){
   if(!D.cps.length)return empty();
   const t=stats(),fs=D.cps.filter(isF);
@@ -199,7 +215,8 @@ function vData(){
 <div class="sub" style="margin-top:6px">Responsible (name, designation)</div><textarea id="l2">${esc(L.resp.join('\n'))}</textarea>
 <div class="sub" style="margin-top:6px">Accountability</div><textarea id="l3">${esc(L.acc.join('\n'))}</textarea>
 <input id="pn" type="password" inputmode="numeric" placeholder="${D.pin?'New PIN (leave empty to keep current)':'Set a PIN (4 or more characters)'}" style="margin-top:8px"><button class="pri" style="margin-top:8px" onclick="sl()">Save and lock</button></div>`;
-  return `<div class="card"><b>Saved audits</b><div class="sub" style="margin:6px 0">Everything is saved automatically. Pick an audit to open and edit it later.</div>
+  return `<div class="card"><b>Auditor</b><div class="sub" style="margin:6px 0">Shown in the Excel report.</div><div class="row"><input placeholder="Auditor name" value="${esc(D.me.n)}" oninput="me('n',this.value)"><input placeholder="Designation" value="${esc(D.me.d)}" oninput="me('d',this.value)"></div></div>
+<div class="card"><b>Saved audits</b><div class="sub" style="margin:6px 0">Everything is saved automatically. Pick an audit to open and edit it later.</div>
 <select onchange="op(this.value)">${au.map(a=>opt(a,D.cur)).join('')}</select>
 <input id="nm" placeholder="Audit name (e.g. December 2026)" style="margin-top:8px">
 <div class="row" style="margin-top:8px"><button class="pri" onclick="na()">New blank audit</button><button onclick="sa()">Save a copy</button><button class="bad ${cf?'on':''}" onclick="dl()">${cf?'Tap again to delete':'Delete this audit'}</button></div></div>
@@ -224,7 +241,7 @@ function me(k,v){D.me[k]=v;save()}
 function fl(i){const f=i.files[0];if(!f)return;const r=new FileReader();r.onload=()=>imp(r.result);r.readAsText(f)}
 function op(n){D.cur=n;R=D.audits[n];save();draw()}
 function nm(){let n=$('nm').value.trim()||'Audit '+today(),b=n,i=2;while(D.audits[n])n=b+' ('+i++ +')';return n}
-function na(){const n=nm();D.audits[n]={};D.cur=n;R=D.audits[n];save(1);V='audit';draw()}
+function na(){const n=nm();D.audits[n]={};D.cur=n;R=D.audits[n];save(1);draw()}
 function sa(){const n=nm();D.audits[n]=JSON.parse(JSON.stringify(R));D.cur=n;R=D.audits[n];save(1);draw()}
 function dl(){if(!cf){cf=1;draw(1);setTimeout(()=>{cf=0;draw(1)},4000);return}cf=0;delete D.audits[D.cur];const k=Object.keys(D.audits);D.cur=k[0]||'Audit '+today();if(!D.audits[D.cur])D.audits[D.cur]={};R=D.audits[D.cur];save();toast('Deleted');draw()}
 const hx=async v=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('qms:'+v)))].map(b=>b.toString(16).padStart(2,'0')).join('');
@@ -232,12 +249,16 @@ async function sl(){const p=$('pn').value;if(!D.pin&&p.length<4)return toast('Se
 async function ui(){try{if(await hx($('pi').value)===D.pin){UI=1;draw()}else toast('Wrong PIN')}catch(e){toast('Could not check PIN')}}
 async function ul(){try{if(await hx($('pn').value)===D.pin){UN=1;draw()}else toast('Wrong PIN')}catch(e){toast('Could not check PIN')}}
 
-const TABS=[['audit','Audit',vAudit],['report','Report',vReport],['capa','CAPA',()=>vList(0)],['crit','Critical',()=>vList(1)],['data','Data',vData]];
+const ttl=()=>V=='audit'?(()=>{const l=labs()[AI];if(!l)return 'Audit';const e=secs(l)[SI];return e===undefined?l:l+' › '+e})():{report:'Report',capa:'CAPA',crit:'Critical',data:'Data'}[V];
+const bar=t=>`<div class="row" style="align-items:center;margin:8px 0;flex-wrap:nowrap"><button style="flex:0 0 auto;min-width:0" onclick="history.back()">← Back</button><b>${esc(t)}</b></div>`;
+function go(v,ai,si){V=v;AI=ai==null?-1:ai;SI=si==null?-1:si;history.pushState({V,AI,SI},'');draw()}
+window.addEventListener('popstate',e=>{const q=e.state||{V:'home'};V=q.V;AI=q.AI==null?-1:q.AI;SI=q.SI==null?-1:q.SI;draw()});
+try{history.replaceState({V:'home',AI:-1,SI:-1},'')}catch(e){}
 function draw(keep){
   const y=window.scrollY;
   if(V!='data'){UI=0;UN=0}
-  $('m').innerHTML=TABS.find(t=>t[0]==V)[2]();
-  $('n').innerHTML=TABS.map(t=>`<button class="${t[0]==V?'on':''}" onclick="V='${t[0]}';draw()">${t[1]}</button>`).join('');
+  const f={home:vHome,audit:vAudit,report:vReport,capa:()=>vList(0),crit:()=>vList(1),data:vData}[V]||vHome;
+  $('m').innerHTML=(V=='home'?'':bar(ttl()))+f();
   window.scrollTo(0,keep?y:0)
 }
 draw();
