@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>QMS Audit</title>
+<meta name="claude:search" content="A mobile-first monthly internal QMS audit app for a garment factory. Auditors import the checkpoint list, score each checkpoint (Min, Maj, Crt), record findings with photos, and view the audit report, CAPA list and critical findings. Data stays on the device.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f6b5c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#f4f6f5;--card:#fff;--tx:#14201d;--mut:#62706c;--ac:#0f6b5c;--act:#fff;--bd:#d9e0dd;--bad:#c0392b;--ok:#1e8449;--warn:#b9770e;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101615;--card:#18211f;--tx:#e8efed;--mut:#9aa9a4;--ac:#3fb9a3;--act:#06231d;--bd:#2c3935;--bad:#ef7a6d;--ok:#5fcf8d;--warn:#e5b05a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#101615;--card:#18211f;--tx:#e8efed;--mut:#9aa9a4;--ac:#3fb9a3;--act:#06231d;--bd:#2c3935;--bad:#ef7a6d;--ok:#5fcf8d;--warn:#e5b05a;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:76px}
+header{padding:14px 14px 4px}
+h1{font-size:19px;margin:0}
+h2{font-size:15px;margin:16px 0 6px}
+.sub{color:var(--mut);font-size:13px}
+main{padding:8px 12px 12px;max-width:720px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin:10px 0}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row>*{flex:1;min-width:130px}
+select,input,textarea{width:100%;font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:9px}
+textarea{min-height:64px}
+button,.btn{font:inherit;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:8px;padding:8px 12px;cursor:pointer;text-align:center}
+button.on{background:var(--ac);color:var(--act);border-color:var(--ac)}
+button.bad.on{background:var(--bad);border-color:var(--bad);color:#fff}
+.pri{background:var(--ac);color:var(--act);border-color:var(--ac)}
+.sc{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.sc button{min-width:52px}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:99px;border:1px solid var(--bd);margin-right:6px}
+.PA{color:#8e44ad}.Crt{color:var(--bad)}.Maj{color:var(--warn)}.Min{color:var(--ok)}
+.fld{display:grid;gap:6px;margin-top:10px}
+.th{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.th div{position:relative}
+.th img{width:72px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--bd)}
+.th b{position:absolute;top:-6px;right:-6px;background:var(--bad);color:#fff;border-radius:50%;width:20px;height:20px;text-align:center;line-height:20px;font-size:13px;cursor:pointer}
+.big{font-size:34px;font-weight:700}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--bd);white-space:nowrap}
+.grp{background:#f7e8a4;color:#3a3000;font-weight:600;padding:6px 10px;border-radius:8px;margin:14px 0 4px;font-size:13px}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav button{flex:1;border:0;border-radius:0;padding:12px 2px;font-size:13px;background:none;color:var(--mut)}
+nav button.on{color:var(--ac);font-weight:700;background:none}
+#t{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:8px 14px;border-radius:99px;font-size:13px;display:none;z-index:9;max-width:90%}
+.empty{text-align:center;color:var(--mut);padding:30px 10px}
+</style>
+</head>
+<body>
+<header><h1>Monthly QMS Audit</h1><div class="sub">Southern Garments Ltd.</div></header>
+<main id="m"></main>
+<div id="t"></div>
+<nav id="n"></nav>
+<script>
+const W={Min:1,Maj:2,Crt:3,PA:5},O={Min:[0,0.5,1],Maj:[0,1,2],Crt:[0,1.5,3]};
+const today=()=>new Date().toISOString().slice(0,10);
+let D={cps:[],audits:{},cur:'',lists:{line:[],resp:[],acc:[]},pin:'',lk:false},V='audit',A='',S='',cf=0,UN=0;
+try{const x=JSON.parse(localStorage.getItem('qms2')||localStorage.getItem('qms1')||'null');if(x){D.cps=x.cps||[];D.lists=x.lists||D.lists;D.pin=x.pin||'';D.lk=!!x.lk;D.audits=x.audits||{};D.cur=x.cur||'';if(x.res&&!Object.keys(D.audits).length){D.cur='Audit '+today();D.audits[D.cur]=x.res}}}catch(e){}
+if(!D.cur)D.cur='Audit '+today();
+if(!D.audits[D.cur])D.audits[D.cur]={};
+let R=D.audits[D.cur];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const save=m=>{try{localStorage.setItem('qms2',JSON.stringify({cps:D.cps,lists:D.lists,audits:D.audits,cur:D.cur,pin:D.pin,lk:D.lk}));if(m)toast('Saved ✓')}catch(e){toast('Storage full. Remove some photos.')}};
+function toast(s){const t=$('t');t.textContent=s;t.style.display='block';setTimeout(()=>t.style.display='none',2600)}
+const mx=c=>W[c.type],num=r=>r&&typeof r.s==='number';
+const isF=c=>{const r=R[c.sl];return num(r)&&r.s<mx(c)};
+const opt=(a,b)=>`<option${a==b?' selected':''}>${esc(a)}</option>`;
+const pc=n=>(Math.round(n*10)/10)+'%';
+const fx=(c,r)=>c.type=='PA'?{f:(r.d||[]).map(e=>e.n||'Defect').join('; '),p:[].concat(...(r.d||[]).map(e=>e.p||[]))}:{f:r.f||'',p:r.p||[]};
+function stats(f){let o=0,m=0,n=0;D.cps.filter(f||(()=>1)).forEach(c=>{const r=R[c.sl];if(!num(r))return;o+=r.s;m+=mx(c);n++});return{o,m,n,p:m?o*100/m:0}}
+
+function csv(t,d){const r=[];let row=[],c='',q=false;for(let i=0;i<t.length;i++){const h=t[i];if(q){if(h=='"'){if(t[i+1]=='"'){c+='"';i++}else q=false}else c+=h}else if(h=='"'&&c==='')q=true;else if(h==d){row.push(c);c=''}else if(h=='\n'||h=='\r'){if(h=='\r'&&t[i+1]=='\n')i++;row.push(c);r.push(row);row=[];c=''}else c+=h}row.push(c);r.push(row);return r}
+
+function imp(t){
+  const d=/\t/.test(t.slice(0,3000))?'\t':',';
+  const r=csv(t,d).filter(x=>x.some(v=>v.trim()));
+  const h=r.findIndex(x=>x.some(v=>/^checkpoint$/i.test(v.trim())));
+  if(h<0)return toast('Header row not found (SL, Type, Checkpoint, Area, Section)');
+  const H=r[h].map(v=>v.trim().toLowerCase());
+  const ix=['sl','type','checkpoint','area','section'].map(n=>H.indexOf(n));
+  if(ix.some(i=>i<0))return toast('Missing column: need SL, Type, Checkpoint, Area, Section');
+  const ty=v=>/crt|crit/i.test(v)?'Crt':/maj/i.test(v)?'Maj':/^\s*pa\b|product|dhu/i.test(v)?'PA':'Min';
+  const cps=r.slice(h+1).filter(x=>x[ix[2]]&&x[ix[2]].trim()&&x[ix[3]]&&x[ix[3]].trim()).map(x=>({sl:x[ix[0]].trim(),type:ty(x[ix[1]]),cp:x[ix[2]].trim(),area:x[ix[3]].trim(),sec:(x[ix[4]]||'').trim()}));
+  if(!cps.length)return toast('No checkpoints found');
+  D.cps=cps;A=S='';save();toast(cps.length+' checkpoints imported ('+cps.filter(c=>c.type=='PA').length+' PA)');V='audit';draw()
+}
+
+function dd(k,p,ph,L){
+  const r=R[k]||{},v=r[p]||'';
+  if(!L.length)return `<input placeholder="${ph}" value="${esc(v)}" oninput="fd('${k}','${p}',this.value)">`;
+  const o=r['o'+p]||(v&&!L.includes(v));
+  return `<select onchange="ds('${k}','${p}',this.value)"><option value="">${ph}</option>${L.map(l=>opt(l,v)).join('')}<option value="__o"${o?' selected':''}>Other…</option></select>`+(o?`<input placeholder="${ph} (type)" value="${esc(v)}" oninput="fd('${k}','${p}',this.value)">`:'')
+}
+function ds(k,p,v){const r=R[k]=R[k]||{};if(v=='__o'){r['o'+p]=1;r[p]=''}else{r['o'+p]=0;r[p]=v}save();draw(1)}
+const th=(a,k,i)=>`<div class="th">${(a||[]).map((p,j)=>`<div><img src="${p}" alt="photo"><b onclick="rp('${k}',${i},${j})">×</b></div>`).join('')}</div>`;
+const cam=(k,i)=>`<div class="row" style="margin-top:8px"><label class="btn">📷 Camera<input type="file" accept="image/*" capture="environment" hidden onchange="ph('${k}',this,${i})"></label><label class="btn">🖼 Gallery<input type="file" accept="image/*" hidden onchange="ph('${k}',this,${i})"></label></div>`;
+
+function card(c){
+  const r=R[c.sl]||{},k=c.sl;
+  let x=`<div class="card"><span class="tag ${c.type}">${c.type}</span><b>${esc(k)}</b> <span class="sub">max ${mx(c)}${num(r)?' · score '+r.s:''}</span><div style="margin-top:6px">${esc(c.cp)}</div>`;
+  if(c.type=='PA'){
+    x+=`<div class="sc"><button class="${r.pa?'on':''}" onclick="pa('${k}')">${r.pa?'Checked (15 pcs)':'Mark checked'}</button><button class="${r.s==='NA'?'on':''}" onclick="sc('${k}','NA')">N/A</button></div>`;
+    if(r.pa)x+=`<div class="sub" style="margin-top:6px">Defects: ${(r.d||[]).length} (0 = 5 marks, 1 = 4, 2 = 3, 3 = 2, 4 = 1, 5+ = 0)</div>`+(r.d||[]).map((e,i)=>`<div class="fld"><input placeholder="Defect name" value="${esc(e.n)}" oninput="dn('${k}',${i},this.value)">${th(e.p,k,i)}${cam(k,i)}<button class="bad" onclick="dr('${k}',${i})">Remove defect</button></div>`).join('')+`<button style="margin-top:8px" onclick="da('${k}')">＋ Add defect</button>`;
+    return x+'</div>'
+  }
+  x+=`<div class="sc">`+O[c.type].map(v=>`<button class="${v===0?'bad ':''}${r.s===v?'on':''}" onclick="sc('${k}',${v})">${v}</button>`).join('')+`<button class="${r.s==='NA'?'on':''}" onclick="sc('${k}','NA')">N/A</button></div>`;
+  if(isF(c))x+=`<div class="fld"><textarea placeholder="Finding" oninput="fd('${k}','f',this.value)">${esc(r.f)}</textarea>${dd(k,'ln','Line / Section No',D.lists.line)}${dd(k,'r','Responsible',D.lists.resp)}${dd(k,'a','Accountability',D.lists.acc)}</div>${th(r.p,k,-1)}${cam(k,-1)}`;
+  return x+'</div>'
+}
+function sc(k,v){const r=R[k]=R[k]||{};r.s=r.s===v?undefined:v;if(v=='NA')r.pa=0;save();draw(1)}
+function fd(k,p,v){const r=R[k]=R[k]||{};r[p]=v;save()}
+function rc(k){const r=R[k];r.pa=1;r.s=Math.max(0,5-(r.d||[]).length);save();draw(1)}
+function pa(k){const r=R[k]=R[k]||{};if(r.pa){r.pa=0;delete r.s;save();draw(1)}else rc(k)}
+function da(k){const r=R[k];(r.d=r.d||[]).push({n:'',p:[]});rc(k)}
+function dr(k,i){R[k].d.splice(i,1);rc(k)}
+function dn(k,i,v){R[k].d[i].n=v;save()}
+function rp(k,i,j){(i<0?R[k]:R[k].d[i]).p.splice(j,1);save();draw(1)}
+function ph(k,inp,i){const f=inp.files[0];if(!f)return;const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,720/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);const r=R[k]=R[k]||{},t=i<0?r:r.d[i];(t.p=t.p||[]).push(c.toDataURL('image/jpeg',0.55));save();draw(1)};im.src=fr.result};fr.readAsDataURL(f)}
+
+const empty=()=>`<div class="card empty">No checkpoints yet.<br><br><button class="pri" onclick="V='data';draw()">Import checkpoints</button></div>`;
+
+function vAudit(){
+  const ar=[...new Set(D.cps.map(c=>c.area))];
+  if(!ar.length)return empty();
+  if(!ar.includes(A))A=ar[0];
+  const se=[...new Set(D.cps.filter(c=>c.area==A).map(c=>c.sec))];
+  if(!se.includes(S))S=se[0];
+  const l=D.cps.filter(c=>c.area==A&&c.sec==S);
+  const a=D.cps.filter(c=>R[c.sl]&&R[c.sl].s!==undefined).length;
+  return `<div class="row" style="align-items:center"><div class="sub">${esc(D.cur)}<br>${a} of ${D.cps.length} answered · saved automatically</div><button class="pri" onclick="save(1)">Save</button></div><div class="row" style="margin-top:8px"><select onchange="A=this.value;S='';draw()">${ar.map(x=>opt(x,A)).join('')}</select><select onchange="S=this.value;draw()">${se.map(x=>opt(x,S)).join('')}</select></div>`+l.map(card).join('')
+}
+
+function vReport(){
+  if(!D.cps.length)return empty();
+  const t=stats(),fs=D.cps.filter(isF);
+  const cr=fs.filter(c=>c.type=='Crt'&&R[c.sl].s===0).length;
+  const ar=[...new Set(D.cps.map(c=>c.area))];
+  let x=`<div class="card"><div class="sub">${esc(D.cur)} · total score</div><div class="big">${pc(t.p)}</div><div class="sub">${t.o} of ${t.m} marks · ${t.n} scored · ${fs.length} findings · ${cr} critical</div><button class="pri" style="margin-top:10px" onclick="xl()">Download Excel</button></div>`;
+  x+=`<div class="card tw"><table><tr><th>Area / Section</th><th>Obt</th><th>Max</th><th>%</th></tr>`;
+  ar.forEach(a=>{const s=stats(c=>c.area==a);x+=`<tr><td><b>${esc(a)}</b></td><td>${s.o}</td><td>${s.m}</td><td><b>${pc(s.p)}</b></td></tr>`;
+    [...new Set(D.cps.filter(c=>c.area==a).map(c=>c.sec))].forEach(e=>{const q=stats(c=>c.area==a&&c.sec==e);x+=`<tr><td class="sub">&nbsp;&nbsp;${esc(e)}</td><td>${q.o}</td><td>${q.m}</td><td>${pc(q.p)}</td></tr>`})});
+  return x+'</table></div>'
+}
+function xl(){
+  const go=()=>{try{
+    const q=XLSX.utils,wb=q.book_new(),fs=D.cps.filter(isF),cr=fs.filter(c=>c.type=='Crt'&&R[c.sl].s===0);
+    const ar=[...new Set(D.cps.map(c=>c.area))],rp=[['Floor / Area','Section','Obtained','Max','%']];
+    ar.forEach(a=>{const s=stats(c=>c.area==a);rp.push([a,'(total)',s.o,s.m,Math.round(s.p*10)/10]);[...new Set(D.cps.filter(c=>c.area==a).map(c=>c.sec))].forEach(e=>{const z=stats(c=>c.area==a&&c.sec==e);rp.push([a,e,z.o,z.m,Math.round(z.p*10)/10])})});
+    const t=stats();rp.push(['TOTAL','',t.o,t.m,Math.round(t.p*10)/10]);
+    q.book_append_sheet(wb,q.aoa_to_sheet(rp),'Report');
+    q.book_append_sheet(wb,q.aoa_to_sheet([['Floor','Section','SL','Type','Checkpoint','Score','Finding','Section/Line No','Responsible','Accountability','Root Cause Analysis','Corrective Action Plan']].concat(fs.map(c=>{const r=R[c.sl];return [c.area,c.sec,c.sl,c.type,c.cp,r.s,fx(c,r).f,r.ln||'',r.r||'',r.a||'','','']}))),'CAPA');
+    q.book_append_sheet(wb,q.aoa_to_sheet([['Floor','Section','SL','Checkpoint','Finding','Score (of 3)','Responsible']].concat(cr.map(c=>{const r=R[c.sl];return [c.area,c.sec,c.sl,c.cp,fx(c,r).f,r.s,r.r||'']}))),'Critical');
+    q.book_append_sheet(wb,q.aoa_to_sheet([['Floor','Section','SL','Type','Checkpoint','Score','Max']].concat(D.cps.map(c=>{const r=R[c.sl];return [c.area,c.sec,c.sl,c.type,c.cp,num(r)?r.s:(r&&r.s==='NA'?'N/A':''),mx(c)]}))),'All checkpoints');
+    XLSX.writeFile(wb,'QMS_'+D.cur.replace(/[^\w-]+/g,'_')+'.xlsx');toast('Excel downloaded')
+  }catch(e){toast('Excel failed: '+e.message)}};
+  if(window.XLSX)return go();
+  const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=go;s.onerror=()=>toast('Internet needed for the first Excel download');document.head.appendChild(s)
+}
+
+function fcard(c){const r=R[c.sl],f=fx(c,r);return `<div class="card"><span class="tag ${c.type}">${c.type}</span><b>${esc(c.sl)}</b> <span class="sub">score ${r.s} of ${mx(c)}</span><div style="margin-top:6px">${esc(c.cp)}</div><div style="margin-top:6px"><b>Finding:</b> ${esc(f.f)||'<span class=sub>not entered</span>'}</div><div class="sub">Line/Section: ${esc(r.ln)||'-'} · Responsible: ${esc(r.r)||'-'} · Accountability: ${esc(r.a)||'-'}</div><div class="th">${f.p.map(p=>`<img src="${p}" alt="photo">`).join('')}</div></div>`}
+function vList(crit){
+  let l=D.cps.filter(isF);
+  if(crit)l=l.filter(c=>c.type=='Crt'&&R[c.sl].s===0);
+  if(!D.cps.length)return empty();
+  let x=`<div class="row" style="align-items:center"><div class="sub">${l.length} ${crit?'critical findings':'findings'}</div><button onclick="cp(${crit?1:0})">Copy as CSV</button></div>`;
+  if(!l.length)return x+'<div class="card empty">Nothing here.</div>';
+  let g='';
+  l.forEach(c=>{const k=`Floor: ${c.area}, Section: ${c.sec}.`;if(k!=g){g=k;x+=`<div class="grp">${esc(k)}</div>`}x+=fcard(c)});
+  return x
+}
+function cp(crit){
+  let l=D.cps.filter(isF);if(crit)l=l.filter(c=>c.type=='Crt'&&R[c.sl].s===0);
+  const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
+  const t=[['Area','Section','SL','Type','Checkpoint','Score','Finding','Line/Section','Responsible','Accountability'].map(q).join(',')].concat(l.map(c=>{const r=R[c.sl];return [c.area,c.sec,c.sl,c.type,c.cp,r.s,fx(c,r).f,r.ln,r.r,r.a].map(q).join(',')})).join('\n');
+  try{navigator.clipboard.writeText(t).then(()=>toast('Copied. Paste into Sheets or email.'),()=>toast('Copy not allowed here'))}catch(e){toast('Copy not allowed here')}
+}
+
+const ln=v=>v.split('\n').map(x=>x.trim()).filter(Boolean);
+function vData(){
+  const au=Object.keys(D.audits),L=D.lists;
+  const lc=(D.lk&&!UN)?`<div class="card"><b>Dropdown lists</b><div class="sub" style="margin:6px 0">Locked ✓ · Line/Section ${L.line.length}, Responsible ${L.resp.length}, Accountability ${L.acc.length}. To change them, update the Google Sheet, then unlock and paste.</div><input id="pn" type="password" inputmode="numeric" placeholder="PIN"><button style="margin-top:8px" onclick="ul()">Unlock to edit</button></div>`:`<div class="card"><b>Dropdown lists</b><div class="sub" style="margin:6px 0">One item per line. After saving, the lists are hidden and locked with a PIN.</div>
+<div class="sub">Line / Section No</div><textarea id="l1">${esc(L.line.join('\n'))}</textarea>
+<div class="sub" style="margin-top:6px">Responsible (name, designation)</div><textarea id="l2">${esc(L.resp.join('\n'))}</textarea>
+<div class="sub" style="margin-top:6px">Accountability</div><textarea id="l3">${esc(L.acc.join('\n'))}</textarea>
+<input id="pn" type="password" inputmode="numeric" placeholder="${D.pin?'New PIN (leave empty to keep current)':'Set a PIN (4 or more characters)'}" style="margin-top:8px"><button class="pri" style="margin-top:8px" onclick="sl()">Save and lock</button></div>`;
+  return `<div class="card"><b>Saved audits</b><div class="sub" style="margin:6px 0">Everything is saved automatically. Pick an audit to open and edit it later.</div>
+<select onchange="op(this.value)">${au.map(a=>opt(a,D.cur)).join('')}</select>
+<input id="nm" placeholder="Audit name (e.g. December 2026)" style="margin-top:8px">
+<div class="row" style="margin-top:8px"><button class="pri" onclick="na()">New blank audit</button><button onclick="sa()">Save a copy</button><button class="bad ${cf?'on':''}" onclick="dl()">${cf?'Tap again to delete':'Delete this audit'}</button></div></div>
+${lc}
+<div class="card"><b>Import checkpoints</b><div class="sub" style="margin:6px 0">Copy the whole Data tab from the Google Sheet and paste here, or choose a CSV file. Columns needed: SL, Type, Checkpoint, Area, Section. Saved audits are kept. ${D.cps.length} checkpoints stored.</div>
+<textarea id="ta" placeholder="Paste Data tab here"></textarea>
+<div class="row" style="margin-top:8px"><button class="pri" onclick="imp($('ta').value)">Import pasted data</button><label class="btn">Choose CSV file<input type="file" accept=".csv,.tsv,text/csv,text/plain" hidden onchange="fl(this)"></label></div></div>`
+}
+function fl(i){const f=i.files[0];if(!f)return;const r=new FileReader();r.onload=()=>imp(r.result);r.readAsText(f)}
+function op(n){D.cur=n;R=D.audits[n];save();draw()}
+function nm(){let n=$('nm').value.trim()||'Audit '+today(),b=n,i=2;while(D.audits[n])n=b+' ('+i++ +')';return n}
+function na(){const n=nm();D.audits[n]={};D.cur=n;R=D.audits[n];save(1);V='audit';draw()}
+function sa(){const n=nm();D.audits[n]=JSON.parse(JSON.stringify(R));D.cur=n;R=D.audits[n];save(1);draw()}
+function dl(){if(!cf){cf=1;draw(1);setTimeout(()=>{cf=0;draw(1)},4000);return}cf=0;delete D.audits[D.cur];const k=Object.keys(D.audits);D.cur=k[0]||'Audit '+today();if(!D.audits[D.cur])D.audits[D.cur]={};R=D.audits[D.cur];save();toast('Deleted');draw()}
+const hx=async v=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('qms:'+v)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+async function sl(){const p=$('pn').value;if(!D.pin&&p.length<4)return toast('Set a PIN of at least 4 characters');try{if(p)D.pin=await hx(p)}catch(e){return toast('PIN needs a secure (https) page')}D.lists={line:ln($('l1').value),resp:ln($('l2').value),acc:ln($('l3').value)};D.lk=true;UN=0;save();toast('Lists saved and locked ✓');draw()}
+async function ul(){try{if(await hx($('pn').value)===D.pin){UN=1;draw()}else toast('Wrong PIN')}catch(e){toast('Could not check PIN')}}
+
+const TABS=[['audit','Audit',vAudit],['report','Report',vReport],['capa','CAPA',()=>vList(0)],['crit','Critical',()=>vList(1)],['data','Data',vData]];
+function draw(keep){
+  const y=window.scrollY;
+  $('m').innerHTML=TABS.find(t=>t[0]==V)[2]();
+  $('n').innerHTML=TABS.map(t=>`<button class="${t[0]==V?'on':''}" onclick="V='${t[0]}';draw()">${t[1]}</button>`).join('');
+  window.scrollTo(0,keep?y:0)
+}
+draw();
+if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
+</script>
+</body>
+</html>
