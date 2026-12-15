@@ -57,11 +57,26 @@ header h1{font-size:18px}header div div{font-size:12px;opacity:.92}header img{bo
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
 .tile{display:flex;flex-direction:column;gap:4px;align-items:flex-start;text-align:left;padding:16px 14px;border-radius:14px;min-height:96px}
 .tile b{font-size:16px}.ti{font-size:26px}
+#pr{display:none}
+@media print{
+body>*:not(#pr){display:none!important}
+#pr{display:block!important;--bg:#fff;--card:#fff;--tx:#000;--mut:#444;--bd:#999;color:#000;background:#fff}
+body{background:#fff;padding:0}
+#pr button{display:none!important}
+#pr .card{break-inside:avoid;border:1px solid #999;background:#fff}
+#pr .card.crit0{background:#f8d7d3;border:2px solid #c0392b}
+#pr .grp{break-after:avoid;background:#f7e8a4;color:#000}
+#pr h3~h3{break-before:page}
+#pr table{font-size:11px}#pr th,#pr td{white-space:normal}
+#pr img{width:90px;height:90px}
+@page{margin:12mm}
+}
 </style>
 </head>
 <body>
 <header><img src="icon-192.png" alt="" width="46" height="46"><div><h1>Monthly QMS Audit</h1><div>Southern Garments Ltd.</div><div>App created by Tawfikul Islam, Asst. Manager - QMS</div></div></header>
 <main id="m"></main>
+<div id="pr"></div>
 <div id="t"></div>
 
 <script>
@@ -80,7 +95,7 @@ const mx=c=>W[c.type],num=r=>r&&typeof r.s==='number';
 const isF=c=>{const r=R[c.sl];return num(r)&&r.s<mx(c)};
 const opt=(a,b)=>`<option${a==b?' selected':''}>${esc(a)}</option>`;
 const pc=n=>(Math.round(n*10)/10)+'%';
-const fx=(c,r)=>c.type=='PA'?{f:(r.d||[]).map(e=>e.n||'Defect').join('; '),p:[].concat(...(r.d||[]).map(e=>e.p||[]))}:{f:r.f||'',p:r.p||[]};
+const fx=(c,r)=>c.type=='PA'?{f:(r.d||[]).map(e=>e.n||'Defect').join('; '),p:[]}:{f:r.f||'',p:r.p||[]};
 function stats(f){let o=0,m=0,n=0;D.cps.filter(f||(()=>1)).forEach(c=>{const r=R[c.sl];if(!num(r))return;o+=r.s;m+=mx(c);n++});return{o,m,n,p:m?o*100/m:0}}
 
 function csv(t,d){const r=[];let row=[],c='',q=false;for(let i=0;i<t.length;i++){const h=t[i];if(q){if(h=='"'){if(t[i+1]=='"'){c+='"';i++}else q=false}else c+=h}else if(h=='"'&&c==='')q=true;else if(h==d){row.push(c);c=''}else if(h=='\n'||h=='\r'){if(h=='\r'&&t[i+1]=='\n')i++;row.push(c);r.push(row);row=[];c=''}else c+=h}row.push(c);r.push(row);return r}
@@ -115,11 +130,11 @@ function card(c){
   let x=`<div class="card${c.type=='Crt'&&r.s===0?' crit0':''}"><span class="tag ${c.type}">${c.type}</span><b>${esc(k)}</b> <span class="sub">max ${mx(c)}${num(r)?' · score '+r.s:''}</span><div style="margin-top:6px">${esc(c.cp)}</div>`;
   if(c.type=='PA'){
     x+=`<div class="sc"><button class="sg${r.pa?' on':''}" onclick="pa('${k}')">${r.pa?'Checked (15 pcs)':'Mark checked'}</button><button class="sy${r.s==='NA'?' on':''}" onclick="sc('${k}','NA')">N/A</button></div>`;
-    if(r.pa)x+=`<div class="sub" style="margin-top:6px">Defects: ${(r.d||[]).length} (0 = 5 marks, 1 = 4, 2 = 3, 3 = 2, 4 = 1, 5+ = 0)</div>`+(r.d||[]).map((e,i)=>`<div class="fld"><input placeholder="Defect name" value="${esc(e.n)}" oninput="dn('${k}',${i},this.value)">${th(e.p,k,i)}${cam(k,i)}<button class="bad" onclick="dr('${k}',${i})">Remove defect</button></div>`).join('')+`<button style="margin-top:8px" onclick="da('${k}')">＋ Add defect</button>`;
+    if(r.pa)x+=`<div class="sub" style="margin-top:6px">Defects: ${(r.d||[]).length} (0 = 5 marks, 1 = 4, 2 = 3, 3 = 2, 4 = 1, 5+ = 0)</div>`+(r.d||[]).map((e,i)=>`<div class="fld"><input placeholder="Defect name" value="${esc(e.n)}" oninput="dn('${k}',${i},this.value)">${th(e.p,k,i)}${(e.p||[]).length<3?cam(k,i):'<div class="sub" style="margin-top:6px">Maximum 3 photos</div>'}<button class="bad" onclick="dr('${k}',${i})">Remove defect</button></div>`).join('')+`<button style="margin-top:8px" onclick="da('${k}')">＋ Add defect</button>`;
     return x+'</div>'
   }
   x+=`<div class="sc">`+O[c.type].map(v=>`<button class="${sk(c,v)}${r.s===v?' on':''}" onclick="sc('${k}',${v})">${v}</button>`).join('')+`<button class="sy${r.s==='NA'?' on':''}" onclick="sc('${k}','NA')">N/A</button></div>`;
-  if(isF(c))x+=`<div class="fld"><textarea placeholder="Finding" oninput="fd('${k}','f',this.value)">${esc(r.f)}</textarea>${dd(k,'ln','Line / Section No',D.lists.line)}${dd(k,'r','Responsible',D.lists.resp)}${dd(k,'a','Accountability',D.lists.acc)}</div>${th(r.p,k,-1)}${cam(k,-1)}`;
+  if(isF(c))x+=`<div class="fld"><textarea placeholder="Finding" oninput="fd('${k}','f',this.value)">${esc(r.f)}</textarea>${dd(k,'ln','Line / Section No',D.lists.line)}${dd(k,'r','Responsible',D.lists.resp)}${dd(k,'a','Accountability',D.lists.acc)}</div>${th(r.p,k,-1)}${(r.p||[]).length<3?cam(k,-1):'<div class="sub" style="margin-top:6px">Maximum 3 photos</div>'}`;
   return x+'</div>'
 }
 function sc(k,v){const r=R[k]=R[k]||{};r.s=r.s===v?undefined:v;if(v=='NA')r.pa=0;save();draw(1)}
@@ -130,7 +145,7 @@ function da(k){const r=R[k];(r.d=r.d||[]).push({n:'',p:[]});rc(k)}
 function dr(k,i){R[k].d.splice(i,1);rc(k)}
 function dn(k,i,v){R[k].d[i].n=v;save()}
 function rp(k,i,j){(i<0?R[k]:R[k].d[i]).p.splice(j,1);save();draw(1)}
-function ph(k,inp,i){const f=inp.files[0];if(!f)return;const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,720/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);const r=R[k]=R[k]||{},t=i<0?r:r.d[i];(t.p=t.p||[]).push(c.toDataURL('image/jpeg',0.55));save();draw(1)};im.src=fr.result};fr.readAsDataURL(f)}
+function ph(k,inp,i){const f=inp.files[0];if(!f)return;const t0=i<0?(R[k]||{}):((R[k]||{}).d||[])[i];if(((t0||{}).p||[]).length>=3)return toast('Maximum 3 photos');const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,720/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);const r=R[k]=R[k]||{},t=i<0?r:r.d[i];(t.p=t.p||[]).push(c.toDataURL('image/jpeg',0.55));save();draw(1)};im.src=fr.result};fr.readAsDataURL(f)}
 
 const empty=()=>`<div class="card empty">No checkpoints yet.<br><br><button class="pri" onclick="go('data')">Import checkpoints</button></div>`;
 
@@ -158,34 +173,54 @@ function vReport(){
   const t=stats(),fs=D.cps.filter(isF);
   const cr=fs.filter(c=>c.type=='Crt'&&R[c.sl].s===0).length;
   const ar=[...new Set(D.cps.map(c=>c.area))];
-  let x=`<div class="card"><div class="sub">${esc(D.cur)} · total score</div><div class="big">${pc(t.p)}</div><div class="sub">${t.o} of ${t.m} marks · ${t.n} scored · ${fs.length} findings · ${cr} critical</div><button class="pri" style="margin-top:10px" onclick="xl()">Download Excel</button></div>`;
+  let x=`<div class="card"><div class="sub">${esc(D.cur)} · total score</div><div class="big">${pc(t.p)}</div><div class="sub">${t.o} of ${t.m} marks · ${t.n} scored · ${fs.length} findings · ${cr} critical</div><div class="row" style="margin-top:10px"><button class="pri" onclick="xl()">Download Excel</button><button class="pri" onclick="pdf('all')">Download PDF</button></div></div>`;
   x+=`<div class="card tw"><table><tr><th>Area / Section</th><th>Obt</th><th>Max</th><th>%</th></tr>`;
   ar.forEach(a=>{const s=stats(c=>c.area==a);x+=`<tr><td><b>${esc(a)}</b></td><td>${s.o}</td><td>${s.m}</td><td><b>${pc(s.p)}</b></td></tr>`;
     [...new Set(D.cps.filter(c=>c.area==a).map(c=>c.sec))].forEach(e=>{const q=stats(c=>c.area==a&&c.sec==e);x+=`<tr><td class="sub">&nbsp;&nbsp;${esc(e)}</td><td>${q.o}</td><td>${q.m}</td><td>${pc(q.p)}</td></tr>`})});
   return x+'</table></div>'
 }
 function xl(){
-  const go=()=>{try{
-    const q=XLSX.utils,wb=q.book_new(),fs=D.cps.filter(isF),cr=fs.filter(c=>c.type=='Crt'&&R[c.sl].s===0);
-    const ar=[...new Set(D.cps.map(c=>c.area))],rp=[['Floor / Area','Section','Obtained','Max','%']];
-    ar.forEach(a=>{const s=stats(c=>c.area==a);rp.push([a,'(total)',s.o,s.m,Math.round(s.p*10)/10]);[...new Set(D.cps.filter(c=>c.area==a).map(c=>c.sec))].forEach(e=>{const z=stats(c=>c.area==a&&c.sec==e);rp.push([a,e,z.o,z.m,Math.round(z.p*10)/10])})});
-    const t=stats();rp.push(['TOTAL','',t.o,t.m,Math.round(t.p*10)/10]);
-    rp.unshift(['Audit',D.cur],['Factory','Southern Garments Ltd.'],['Auditor',D.me.n+(D.me.d?', '+D.me.d:'')],[]);q.book_append_sheet(wb,q.aoa_to_sheet(rp),'Report');
-    q.book_append_sheet(wb,q.aoa_to_sheet([['Floor','Section','SL','Type','Checkpoint','Score','Finding','Section/Line No','Responsible','Accountability','Root Cause Analysis','Corrective Action Plan']].concat(fs.map(c=>{const r=R[c.sl];return [c.area,c.sec,c.sl,c.type,c.cp,r.s,fx(c,r).f,r.ln||'',r.r||'',r.a||'','','']}))),'CAPA');
-    q.book_append_sheet(wb,q.aoa_to_sheet([['Floor','Section','SL','Checkpoint','Finding','Score (of 3)','Responsible']].concat(cr.map(c=>{const r=R[c.sl];return [c.area,c.sec,c.sl,c.cp,fx(c,r).f,r.s,r.r||'']}))),'Critical');
-    q.book_append_sheet(wb,q.aoa_to_sheet([['Floor','Section','SL','Type','Checkpoint','Score','Max']].concat(D.cps.map(c=>{const r=R[c.sl];return [c.area,c.sec,c.sl,c.type,c.cp,num(r)?r.s:(r&&r.s==='NA'?'N/A':''),mx(c)]}))),'All checkpoints');
-    XLSX.writeFile(wb,'QMS_'+D.cur.replace(/[^\w-]+/g,'_')+'.xlsx');toast('Excel downloaded')
+  const go=async()=>{try{
+    toast('Preparing Excel…');
+    const wb=new ExcelJS.Workbook(),fs=D.cps.filter(isF),cr=fs.filter(c=>c.type=='Crt'&&R[c.sl].s===0);
+    const hdr=row=>{row.font={bold:true,color:{argb:'FFFFFFFF'}};row.eachCell(c=>{c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF1E3A6E'}};c.alignment={vertical:'middle',wrapText:true}})};
+    const mk=(name,head,wd,rows,pi)=>{
+      const mp=Math.min(3,Math.max(0,...rows.map(x=>(x.p||[]).length)));
+      const ws=wb.addWorksheet(name);
+      ws.columns=head.concat(Array.from({length:mp},(_,i)=>'Photo '+(i+1))).map((h,i)=>({header:h,width:wd[i]||19}));
+      hdr(ws.getRow(1));ws.views=[{state:'frozen',ySplit:1}];
+      rows.forEach(x=>{const row=ws.addRow(x.v);row.alignment={vertical:'top',wrapText:true};
+        if(x.red)row.eachCell(c=>{c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFF8D7D3'}}});
+        if(x.p&&x.p.length){row.height=100;x.p.slice(0,mp).forEach((u,j)=>{const id=wb.addImage({base64:u.slice(u.indexOf(',')+1),extension:'jpeg'});ws.addImage(id,{tl:{col:pi+j,row:row.number-1},ext:{width:125,height:125}})})}});
+      return ws};
+    const ws=wb.addWorksheet('Report');
+    ws.columns=[{width:28},{width:42},{width:12},{width:10},{width:10}];
+    [['Audit',D.cur],['Factory','Southern Garments Ltd.'],['Auditor',D.me.n+(D.me.d?', '+D.me.d:'')],['Date',today()],[]].forEach(r=>ws.addRow(r));
+    hdr(ws.addRow(['Floor / Area','Section','Obtained','Max','%']));
+    const ar=[...new Set(D.cps.map(c=>c.area))],rd=n=>Math.round(n*10)/10;
+    ar.forEach(a=>{const z=stats(c=>c.area==a);ws.addRow([a,'(total)',z.o,z.m,rd(z.p)]).font={bold:true};[...new Set(D.cps.filter(c=>c.area==a).map(c=>c.sec))].forEach(e=>{const q=stats(c=>c.area==a&&c.sec==e);ws.addRow([a,e,q.o,q.m,rd(q.p)])})});
+    const t=stats();ws.addRow(['TOTAL','',t.o,t.m,rd(t.p)]).font={bold:true};
+    mk('CAPA',['Floor','Section','SL','Type','Checkpoint','Score','Finding','Section/Line No','Responsible','Accountability','Root Cause Analysis','Corrective Action Plan'],[16,28,7,7,45,7,35,16,24,24,24,24],fs.map(c=>{const r=R[c.sl],f=fx(c,r);return{v:[c.area,c.sec,c.sl,c.type,c.cp,r.s,f.f,r.ln||'',r.r||'',r.a||'','',''],p:f.p,red:c.type=='Crt'&&r.s===0}}),12);
+    mk('Critical',['Floor','Section','SL','Checkpoint','Finding','Score (of 3)','Responsible'],[16,28,7,45,35,10,24],cr.map(c=>{const r=R[c.sl],f=fx(c,r);return{v:[c.area,c.sec,c.sl,c.cp,f.f,r.s,r.r||''],p:f.p,red:true}}),7);
+    mk('All checkpoints',['Floor','Section','SL','Type','Checkpoint','Score','Max'],[16,28,7,7,60,8,6],D.cps.map(c=>{const r=R[c.sl];return{v:[c.area,c.sec,c.sl,c.type,c.cp,num(r)?r.s:(r&&r.s==='NA'?'N/A':''),mx(c)]}}),7);
+    const buf=await wb.xlsx.writeBuffer();
+    const bl=new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download='QMS_'+D.cur.replace(/[^\w-]+/g,'_')+'.xlsx';document.body.appendChild(a);a.click();a.remove();toast('Excel downloaded')
   }catch(e){toast('Excel failed: '+e.message)}};
-  if(window.XLSX)return go();
-  const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=go;s.onerror=()=>toast('Internet needed for the first Excel download');document.head.appendChild(s)
+  if(window.ExcelJS)return go();
+  const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js';sc.onload=go;sc.onerror=()=>toast('Internet needed for the first Excel download');document.head.appendChild(sc)
 }
-
+function pdf(m){
+  const all=m=='all',h=`<h2 style="font-size:18px;margin:0">Monthly QMS Audit Report</h2><div>${esc(D.cur)} · Southern Garments Ltd.</div><div>Auditor: ${esc(D.me.n||'-')}${D.me.d?', '+esc(D.me.d):''} · ${today()}</div>`;
+  $('pr').innerHTML=h+(all?'<h3>Audit report</h3>'+vReport():'')+(all||m=='capa'?'<h3>CAPA findings</h3>'+vList(0):'')+(all||m=='crit'?'<h3>Critical findings</h3>'+vList(1):'');
+  setTimeout(()=>{try{window.print()}catch(e){toast('Printing not supported here')}},150)
+}
 function fcard(c){const r=R[c.sl],f=fx(c,r);return `<div class="card"><span class="tag ${c.type}">${c.type}</span><b>${esc(c.sl)}</b> <span class="sub">score ${r.s} of ${mx(c)}</span><div style="margin-top:6px">${esc(c.cp)}</div><div style="margin-top:6px"><b>Finding:</b> ${esc(f.f)||'<span class=sub>not entered</span>'}</div><div class="sub">Line/Section: ${esc(r.ln)||'-'} · Responsible: ${esc(r.r)||'-'} · Accountability: ${esc(r.a)||'-'}</div><div class="th">${f.p.map(p=>`<img src="${p}" alt="photo">`).join('')}</div></div>`}
 function vList(crit){
   let l=D.cps.filter(isF);
   if(crit)l=l.filter(c=>c.type=='Crt'&&R[c.sl].s===0);
   if(!D.cps.length)return empty();
-  let x=`<div class="row" style="align-items:center"><div class="sub">${l.length} ${crit?'critical findings':'findings'}</div><button onclick="cp(${crit?1:0})">Copy as CSV</button></div>`;
+  let x=`<div class="row" style="align-items:center"><div class="sub">${l.length} ${crit?'critical findings':'findings'}</div><button onclick="xl()">Excel</button><button onclick="pdf('${crit?'crit':'capa'}')">PDF</button><button onclick="cp(${crit?1:0})">Copy CSV</button></div>`;
   if(!l.length)return x+'<div class="card empty">Nothing here.</div>';
   let g='';
   l.forEach(c=>{const k=`Floor: ${c.area}, Section: ${c.sec}.`;if(k!=g){g=k;x+=`<div class="grp">${esc(k)}</div>`}x+=fcard(c)});
