@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>QMS Audit</title>
+<meta name="claude:search" content="A mobile-first monthly internal QMS audit app for a garment factory. Auditors import the checkpoint list, score each checkpoint (Min, Maj, Crt), record findings with photos, and view the audit report, CAPA list and critical findings. Data stays on the device.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1e3a6e">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<style>
+:root{--bg:#f4f6f5;--card:#fff;--tx:#14201d;--mut:#62706c;--ac:#1e3a6e;--act:#fff;--bd:#d9e0dd;--bad:#c0392b;--ok:#1e8449;--warn:#b9770e;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101615;--card:#18211f;--tx:#e8efed;--mut:#9aa9a4;--ac:#7fa7ff;--act:#0b1530;--bd:#2c3935;--bad:#ef7a6d;--ok:#5fcf8d;--warn:#e5b05a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#101615;--card:#18211f;--tx:#e8efed;--mut:#9aa9a4;--ac:#7fa7ff;--act:#0b1530;--bd:#2c3935;--bad:#ef7a6d;--ok:#5fcf8d;--warn:#e5b05a;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:76px}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--ac);color:var(--act)}
+h1{font-size:18px;margin:0}
+header div div{font-size:12px;opacity:.92}
+header img{border-radius:10px;background:#fff}
+main{padding:8px 12px 12px;max-width:720px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin:10px 0}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row>*{flex:1;min-width:130px}
+select,input,textarea{width:100%;font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:9px}
+textarea{min-height:64px}
+button,.btn{font:inherit;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:8px;padding:8px 12px;cursor:pointer;text-align:center}
+button.on{background:var(--ac);color:var(--act);border-color:var(--ac)}
+button.bad.on{background:var(--bad);border-color:var(--bad);color:#fff}
+.pri{background:var(--ac);color:var(--act);border-color:var(--ac)}
+.sc{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.sc button{min-width:52px}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:99px;border:1px solid var(--bd);margin-right:6px}
+.PA{color:#8e44ad}.Crt{color:var(--bad)}.Maj{color:var(--warn)}.Min{color:var(--ok)}
+.fld{display:grid;gap:6px;margin-top:10px}
+.th{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.th div{position:relative}
+.th img{width:72px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--bd)}
+.th b{position:absolute;top:-6px;right:-6px;background:var(--bad);color:#fff;border-radius:50%;width:20px;height:20px;text-align:center;line-height:20px;font-size:13px;cursor:pointer}
+.big{font-size:34px;font-weight:700}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--bd);white-space:nowrap}
+.grp{background:#f7e8a4;color:#3a3000;font-weight:600;padding:6px 10px;border-radius:8px;margin:14px 0 4px;font-size:13px}
+#t{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:8px 14px;border-radius:99px;font-size:13px;display:none;z-index:9;max-width:90%}
+.empty{text-align:center;color:var(--mut);padding:30px 10px}
+.sg{border-color:#1e8449}.so{border-color:#e67e22}.sr{border-color:#c0392b}.sy{border-color:#d4ac0d}
+.sg.on{background:#1e8449;border-color:#1e8449;color:#fff}.so.on{background:#e67e22;border-color:#e67e22;color:#fff}.sr.on{background:#c0392b;border-color:#c0392b;color:#fff}.sy.on{background:#f1c40f;border-color:#d4ac0d;color:#222}
+.card.crit0{background:rgba(192,57,43,.2);border:2px solid #c0392b}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.tile{display:flex;flex-direction:column;gap:4px;align-items:flex-start;text-align:left;padding:16px 14px;border-radius:14px;min-height:96px}
+.tile b{font-size:16px}.ti{font-size:26px}
+#pr{display:none}
+@media print{
+body>*:not(#pr){display:none!important}
+#pr{display:block!important;--bg:#fff;--card:#fff;--tx:#000;--mut:#444;--bd:#999;color:#000;background:#fff}
+body{background:#fff;padding:0}
+#pr button{display:none!important}
+#pr .card{break-inside:avoid;border:1px solid #999;background:#fff}
+#pr .card.crit0{background:#f8d7d3;border:2px solid #c0392b}
+#pr .grp{break-after:avoid;background:#f7e8a4;color:#000}
+#pr h3~h3{break-before:page}
+#pr table{font-size:11px}#pr th,#pr td{white-space:normal}
+#pr img{width:90px;height:90px}
+#pr,#pr *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+@page{margin:12mm}
+}
+</style>
+</head>
+<body>
+<header><img src="./icon-192.png" alt="" width="46" height="46"><div><h1>Monthly QMS Audit</h1><div>Southern Garments Ltd.</div><div>App created by Tawfikul Islam, Asst. Manager - QMS</div></div></header>
+<main id="m"></main>
+<div id="pr"></div>
+<div id="t"></div>
+
+<script>
+const W={Min:1,Maj:2,Crt:3,PA:5},O={Min:[0,0.5,1],Maj:[0,1,2],Crt:[0,1.5,3]};
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+let D={cps:[],audits:{},cur:'',lists:{line:[],resp:[],acc:[]},pin:'',lk:false,me:{n:'',d:''},dates:{}},V='home',AI=-1,SI=-1,cf=0,UN=0,UI=0,NAV=[];
+try{const x=JSON.parse(localStorage.getItem('qms2')||localStorage.getItem('qms1')||'null');if(x){D.cps=x.cps||[];D.lists=x.lists||D.lists;D.pin=x.pin||'';D.me=x.me||D.me;D.lk=!!x.lk;D.audits=x.audits||{};D.dates=x.dates||{};D.cur=x.cur||'';if(x.res&&!Object.keys(D.audits).length){D.cur='Audit '+today();D.audits[D.cur]=x.res}}}catch(e){}
+if(!D.cur)D.cur='Audit '+today();
+if(!D.audits[D.cur])D.audits[D.cur]={};
+let R=D.audits[D.cur];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let toastTimer=0;
+function toast(s){const t=$('t');t.textContent=s;t.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.style.display='none',2600)}
+const save=m=>{try{localStorage.setItem('qms2',JSON.stringify({cps:D.cps,lists:D.lists,audits:D.audits,dates:D.dates,cur:D.cur,pin:D.pin,lk:D.lk,me:D.me}));if(m)toast('Saved ✓')}catch(e){toast('Storage full. Remove some photos.')}};
+const mx=c=>W[c.type],num=r=>r&&typeof r.s==='number';
+const isF=c=>{const r=R[c.sl];return num(r)&&r.s<mx(c)};
+const opt=(a,b)=>`<option${a==b?' selected':''}>${esc(a)}</option>`;
+const pc=n=>(Math.round(n*10)/10)+'%';
+const cs=s=>String(s||'').replace(/^\s*\d+\s*[\).]\s*/,'').replace(/\s*-\s*\d(st|nd|rd|th)\s+Floor\s*$/i,'').trim();
+const GR=[[90,'Best','#38761d','#fff'],[80,'Good','#6aa84f','#000'],[70,'Average','#ff9900','#000'],[60,'Below Average','#ffff00','#000'],[0,'Poor','#ff0000','#fff']];
+const GL=['Above 90%','80-89.99%','70-79.99%','60-69.99%','Below 60%'];
+const gr=p=>GR.find(g=>p>=g[0])||GR[4];
+const gs=p=>{const g=gr(p);return `background:${g[2]};color:${g[3]};padding:1px 8px;border-radius:6px`};
+const okp=p=>/^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+\/=\s]+$/i.test(p);
+const dt=()=>D.dates[D.cur]=D.dates[D.cur]||{a:'',f:''};
+const FS=['Closed','In Progress','Open'];
+const fsc=(c,r)=>!r?undefined:r.fs=='Closed'?mx(c):r.fs=='In Progress'?mx(c)/2:r.fs=='Open'?0:undefined;
+function sFU(f){let o=0,m=0;D.cps.filter(f||(()=>1)).forEach(c=>{const r=R[c.sl];if(!num(r))return;const v=isF(c)?fsc(c,r):undefined;o+=v===undefined?r.s:v;m+=mx(c)});return{o,m,p:m?o*100/m:0}}
+const fx=(c,r)=>c.type=='PA'?{f:(r.d||[]).map(e=>e.n||'Defect').join('; '),p:[]}:{f:r.f||'',p:r.p||[]};
+function stats(f){let o=0,m=0,n=0;D.cps.filter(f||(()=>1)).forEach(c=>{const r=R[c.sl];if(!num(r))return;o+=r.s;m+=mx(c);n++});return{o,m,n,p:m?o*100/m:0}}
+
+function csv(t,d){const r=[];let row=[],c='',q=false;for(let i=0;i<t.length;i++){const h=t[i];if(q){if(h=='"'){if(t[i+1]=='"'){c+='"';i++}else q=false}else c+=h}else if(h=='"'&&c==='')q=true;else if(h==d){row.push(c);c=''}else if(h=='\n'||h=='\r'){if(h=='\r'&&t[i+1]=='\n')i++;row.push(c);r.push(row);row=[];c=''}else c+=h}row.push(c);r.push(row);return r}
+
+function imp(t){
+  if(D.pin&&!UI)return toast('Import is locked');
+  const d=/\t/.test(t.slice(0,3000))?'\t':',';
+  const r=csv(t,d).filter(x=>x.some(v=>v.trim()));
+  const h=r.findIndex(x=>x.some(v=>/^checkpoint$/i.test(v.trim())));
+  if(h<0)return toast('Header row not found (SL, Type, Checkpoint, Area, Section)');
+  const H=r[h].map(v=>v.trim().toLowerCase());
+  const ix=['sl','type','checkpoint','area','section'].map(n=>H.indexOf(n));
+  if(ix.slice(0,3).some(i=>i<0))return toast('Missing column: need SL, Type, Checkpoint');
+  const ty=v=>/crt|crit/i.test(v)?'Crt':/maj/i.test(v)?'Maj':/^\s*pa\b|product|dhu/i.test(v)?'PA':/min/i.test(v)?'Min':'';
+  const cps=r.slice(h+1).filter(x=>x[ix[2]]&&x[ix[2]].trim()).map(x=>({
+    sl:(x[ix[0]]||'').trim().replace(/[^\w.\-]/g,''),
+    type:ty(x[ix[1]]||''),
+    cp:x[ix[2]].trim(),
+    area:(ix[3]>=0&&x[ix[3]]?x[ix[3]].trim():'')||'Common Area',
+    sec:(ix[4]>=0&&x[ix[4]]?x[ix[4]].trim():'')
+  }));
+  if(!cps.length)return toast('No checkpoints found');
+  const bt=cps.find(c=>!c.type);if(bt)return toast('Unknown Type for SL '+bt.sl+' (use Min, Maj, Crt or PA)');
+  const sn=new Set();for(const c of cps){if(!c.sl||sn.has(c.sl))return toast('Duplicate or empty SL: '+(c.sl||'(blank)'));sn.add(c.sl)}
+  D.cps=cps;AI=SI=-1;UI=0;NAV=[];save();toast(cps.length+' checkpoints imported ('+cps.filter(c=>c.type=='PA').length+' PA)');draw()
+}
+
+function dd(k,p,ph,L){
+  const r=R[k]||{},v=r[p]||'';
+  if(!L.length)return `<input placeholder="${ph}" value="${esc(v)}" oninput="fd('${k}','${p}',this.value)">`;
+  const o=r['o'+p]||(v&&!L.includes(v));
+  return `<select onchange="ds('${k}','${p}',this.value)"><option value="">${ph}</option>${L.map(l=>opt(l,v)).join('')}<option value="__o"${o?' selected':''}>Other…</option></select>`+(o?`<input placeholder="${ph} (type)" value="${esc(v)}" oninput="fd('${k}','${p}',this.value)">`:'')
+}
+function ds(k,p,v){const r=R[k]=R[k]||{};if(v=='__o'){r['o'+p]=1;r[p]=''}else{r['o'+p]=0;r[p]=v}save();draw(1)}
+const th=(a,k,i)=>`<div class="th">${(a||[]).map((p,j)=>!okp(p)?'':`<div><img src="${p}" alt="photo"><b onclick="rp('${k}',${i},${j})">×</b></div>`).join('')}</div>`;
+const cam=(k,i)=>`<div class="row" style="margin-top:8px"><label class="btn">📷 Camera<input type="file" accept="image/*" capture="environment" hidden onchange="ph('${k}',this,${i})"></label><label class="btn">🖼 Gallery<input type="file" accept="image/*" hidden onchange="ph('${k}',this,${i})"></label></div>`;
+
+function card(c){
+  const r=R[c.sl]||{},k=c.sl;
+  let x=`<div class="card${c.type=='Crt'&&r.s===0?' crit0':''}"><span class="tag ${c.type}">${c.type}</span><b>${esc(k)}</b> <span class="sub">max ${mx(c)}${num(r)?' · score '+r.s:''}</span><div style="margin-top:6px">${esc(c.cp)}</div>`;
+  if(c.type=='PA'){
+    x+=`<div class="sc"><button class="sg${r.pa?' on':''}" onclick="pa('${k}')">${r.pa?'Checked (15 pcs)':'Mark checked'}</button><button class="sy${r.s==='NA'?' on':''}" onclick="sc('${k}','NA')">N/A</button></div>`;
+    if(r.pa)x+=`<div class="sub" style="margin-top:6px">Defects: ${(r.d||[]).length} (0 = 5 marks, 1 = 4, 2 = 3, 3 = 2, 4 = 1, 5+ = 0)</div>`+(r.d||[]).map((e,i)=>`<div class="fld"><input placeholder="Defect name" value="${esc(e.n)}" oninput="dn('${k}',${i},this.value)">${th(e.p,k,i)}${(e.p||[]).length<3?cam(k,i):'<div class="sub" style="margin-top:6px">Maximum 3 photos</div>'}<button class="bad" onclick="dr('${k}',${i})">Remove defect</button></div>`).join('')+`<button style="margin-top:8px" onclick="da('${k}')">＋ Add defect</button>`;
+    return x+'</div>'
+  }
+  x+=`<div class="sc">`+O[c.type].map(v=>`<button class="${sk(c,v)}${r.s===v?' on':''}" onclick="sc('${k}',${v})">${v}</button>`).join('')+`<button class="sy${r.s==='NA'?' on':''}" onclick="sc('${k}','NA')">N/A</button></div>`;
+  if(isF(c))x+=`<div class="fld"><textarea placeholder="Finding" oninput="fd('${k}','f',this.value)">${esc(r.f)}</textarea>${dd(k,'ln','Line / Section No',D.lists.line)}${dd(k,'r','Responsible',D.lists.resp)}${dd(k,'a','Accountability',D.lists.acc)}</div>${th(r.p,k,-1)}${(r.p||[]).length<3?cam(k,-1):'<div class="sub" style="margin-top:6px">Maximum 3 photos</div>'}`;
+  return x+'</div>'
+}
+function sc(k,v){const r=R[k]=R[k]||{};r.s=r.s===v?undefined:v;if(v=='NA')r.pa=0;save();draw(1)}
+function fd(k,p,v){const r=R[k]=R[k]||{};r[p]=v;save()}
+function rc(k){const r=R[k];r.pa=1;r.s=Math.max(0,5-(r.d||[]).length);save();draw(1)}
+function pa(k){const r=R[k]=R[k]||{};if(r.pa){r.pa=0;delete r.s;save();draw(1)}else rc(k)}
+function da(k){const r=R[k];(r.d=r.d||[]).push({n:'',p:[]});rc(k)}
+function dr(k,i){R[k].d.splice(i,1);rc(k)}
+function dn(k,i,v){R[k].d[i].n=v;save()}
+function rp(k,i,j){arr(k,i).splice(j,1);save();draw(1)}
+const arr=(k,i)=>{const r=R[k]=R[k]||{};return i==-2?(r.fp=r.fp||[]):i<0?(r.p=r.p||[]):(r.d[i].p=r.d[i].p||[])};
+function ph(k,inp,i){const f=inp.files&&inp.files[0];if(!f)return;const lim=i==-2?2:3;if(arr(k,i).length>=lim)return toast('Maximum '+lim+' photos');const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,720/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*s));c.height=Math.max(1,Math.round(im.height*s));c.getContext('2d').drawImage(im,0,0,c.width,c.height);arr(k,i).push(c.toDataURL('image/jpeg',0.55));save();draw(1)};im.src=fr.result};fr.readAsDataURL(f);inp.value=''}
+
+const empty=()=>`<div class="card empty">No checkpoints yet.<br><br><button class="pri" onclick="go('data')">Import checkpoints</button></div>`;
+
+const AO=['Common Area','1st Floor','2nd Floor','3rd Floor','4th Floor','Factory Level'];
+function lb(a){const t=String(a).toLowerCase();if(/common/.test(t))return AO[0];if(/floor|flr/.test(t)){const m=t.match(/(\d)/)||(/first|1st/.test(t)?[0,1]:/second|2nd/.test(t)?[0,2]:/third|3rd/.test(t)?[0,3]:/fourth|4th/.test(t)?[0,4]:null);if(m&&m[1]>=1&&m[1]<=4)return AO[m[1]]}if(/factory|maint|qm/.test(t))return AO[5];return a}
+const labs=()=>{const q=new Set(D.cps.map(c=>lb(c.area)));return AO.filter(x=>q.has(x)).concat([...q].filter(x=>!AO.includes(x)))};
+const secs=l=>[...new Set(D.cps.filter(c=>lb(c.area)==l).map(c=>c.sec))];
+const pg=f=>{const l=D.cps.filter(f);return [l.filter(c=>R[c.sl]&&R[c.sl].s!==undefined).length,l.length]};
+const sk=(c,v)=>v==='NA'?'sy':v>=mx(c)?'sg':v<=0?'sr':'so';
+const tl=a=>'<div class="grid">'+a.map(i=>`<button class="tile" onclick="${i.f}"><span class="ti">${i.i\vert{}\vert{}''}</span><b>${esc(i.t)}</b><span class="sub">${esc(i
